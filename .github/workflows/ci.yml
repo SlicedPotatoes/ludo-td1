@@ -48,6 +48,8 @@ jobs:
         services:
             mysql:
                 image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: root
                 options: >-
                     --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
                     --health-interval=10s
@@ -82,7 +84,7 @@ jobs:
             - run: composer install
 
             # Préparation de la base de données
-            - run: php bin/console doctrine:database:create
+            - run: php bin/console doctrine:database:create --env=test
 
             # Lancer les tests
             - run: composer test
