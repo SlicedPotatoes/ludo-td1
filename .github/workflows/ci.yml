@@ -11,12 +11,27 @@ jobs:
     runs-on: ubuntu-22.04
     permissions: read-all    
     steps:
+     # Récupérer le projet sur le dépot
      - uses: actions/checkout@v7
+     
+     # Installation de php + composer
      - uses: shivammathur/setup-php@v2
        with:
          php-version: '8.2'
          tools: composer
-     - run: composer install
+     
+     # Récupération du cache des dépendances (s'il existe)
+     - uses: actions/cache@v5.1.0
+       id: cache-composer
+       with:
+         key: cache-composer-install-$${{hashFiles('**/composer.json')}} # Si composer.json change, la clé change
+         path: ${{composer config cache-files-dir}}
+
+     # Si pas de cache, dl les dépendances
+     - if: ${{ steps.cache-composer.outputs.cache-hit != 'true' }}
+       run: composer install
+
+     # Exécution des tests de qualités
      - run: composer validate --strict
      - run: composer cs
      - run: composer stan
