@@ -85,9 +85,9 @@ jobs:
             - run: composer install
 
             # Préparation de la base de données
-            - run: php bin/console doctrine:database:create --env=test
-            - run: php bin/console doctrine:migrations:migrate --env=test
-            - run: php bin/console doctrine:fixtures:load --env=test
+            - run: php bin/console doctrine:database:create --env=test --if-not-exists
+            - run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+            - run: php bin/console doctrine:fixtures:load --env=test --no-interaction
 
             # Lancer les tests
             - run: composer test
