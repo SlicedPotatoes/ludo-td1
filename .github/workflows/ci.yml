@@ -1,0 +1,93 @@
+name: ci
+run-name: ci
+on:
+    pull_request:
+    push:
+        branches:
+            - 'main'
+jobs:
+    code_quality:
+        name: Qualité du code
+        runs-on: ubuntu-22.04
+        permissions: read-all
+        steps:
+            # Récupérer le projet sur le dépot
+            - uses: actions/checkout@v7
+
+            # Installation de php + composer
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.2'
+                  tools: composer
+
+            # Récupérer le path ou stocker le cache
+            - run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+              id: composer_cache_path
+
+            # Récupération du cache des dépendances (s'il existe)
+            - uses: actions/cache@v5.1.0
+              id: cache-composer
+              with:
+                  key: cache-composer-install-${{hashFiles('**/composer.json')}} # Si composer.json change, la clé change
+                  path: ${{steps.composer_cache_path.outputs.dir}}
+
+            # Si pas de cache, dl les dépendances
+            - run: composer install
+
+            # Exécution des tests de qualités
+            - run: composer validate --strict
+            - run: composer cs
+            - run: composer stan
+            - run: composer lint
+
+    tests:
+        name: Tests
+        runs-on: ubuntu-22.04
+        permissions: read-all
+
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=5
+
+        env:
+            DATABASE_URL: "mysql://root:root@127.0.0.1:3306/ludotheque?serverVersion=8.4.0&charset=utf8mb4"
+
+        steps:
+            # Récupérer le projet sur le dépot
+            - uses: actions/checkout@v7
+
+            # Installation de php + composer
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.2'
+                  tools: composer
+
+            # Récupérer le path ou stocker le cache
+            - run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+              id: composer_cache_path
+
+            # Récupération du cache des dépendances (s'il existe)
+            - uses: actions/cache@v5.1.0
+              with:
+                  key: cache-composer-install-${{hashFiles('**/composer.lock')}} # Si composer.lock change, la clé change
+                  path: ${{steps.composer_cache_path.outputs.dir}}
+
+            # Si pas de cache, dl les dépendances
+            - run: composer install
+
+            # Préparation de la base de données
+            - run: php bin/console doctrine:database:create --env=test --if-not-exists
+            - run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+            - run: php bin/console doctrine:fixtures:load --env=test --no-interaction
+
+            # Lancer les tests
+            - run: composer test
