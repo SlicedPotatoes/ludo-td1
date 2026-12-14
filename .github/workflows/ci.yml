@@ -39,3 +39,4 @@ jobs:
      - run: composer cs
      - run: composer stan
      - run: composer lint
+
