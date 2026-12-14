@@ -77,9 +77,8 @@ jobs:
 
             # Récupération du cache des dépendances (s'il existe)
             - uses: actions/cache@v5.1.0
-              id: cache-composer
               with:
-                  key: cache-composer-install-${{hashFiles('**/composer.json')}} # Si composer.json change, la clé change
+                  key: cache-composer-install-${{hashFiles('**/composer.lock')}} # Si composer.lock change, la clé change
                   path: ${{steps.composer_cache_path.outputs.dir}}
 
             # Si pas de cache, dl les dépendances
